@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Gráfico Volumen vs Tiempo</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+        body{
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: white;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .contenedor{
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1{
+            text-align: center;
+            color: #38bdf8;
+            margin-bottom: 30px;
+        }
+
+        .caja{
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        input{
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            border: none;
+            border-radius: 10px;
+            background: #334155;
+            color: white;
+            font-size: 16px;
+        }
+
+        button{
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: #38bdf8;
+            color: black;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover{
+            background: #0ea5e9;
+        }
+
+        .resultado{
+            margin-top: 20px;
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 18px;
+        }
+
+        canvas{
+            background: white;
+            border-radius: 10px;
+            margin-top: 25px;
+            padding: 10px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="contenedor">
+
+    <h1>📘 Gráfico Volumen vs Tiempo</h1>
+
+    <div class="caja">
+
+        <h2>Ingresar Datos</h2>
+
+        <!-- Diámetro -->
+        <label>Diámetro del cilindro</label>
+
+        <input
+            type="number"
+            id="diametro"
+            placeholder="Ejemplo: 10"
+        >
+
+        <!-- Alturas -->
+        <label>Alturas separadas por coma</label>
+
+        <input
+            type="text"
+            id="alturas"
+            placeholder="Ejemplo: 5,10,15,20"
+        >
+
+        <!-- Tiempos -->
+        <label>Tiempos separados por coma</label>
+
+        <input
+            type="text"
+            id="tiempos"
+            placeholder="Ejemplo: 1,2,3,4"
+        >
+
+        <button onclick="generarGrafico()">
+
+            Generar gráfico
+
+        </button>
+
+        <div
+            class="resultado"
+            id="resultado"
+        >
+
+            Esperando datos...
+
+        </div>
+
+        <canvas id="grafico"></canvas>
+
+    </div>
+
+</div>
+
+<script>
+
+    let grafico;
+
+    function generarGrafico(){
+
+        // Obtener diámetro
+        let diametro = parseFloat(
+            document.getElementById("diametro").value
+        );
+
+        // Obtener alturas
+        let alturas =
+            document.getElementById("alturas")
+            .value
+            .split(",")
+            .map(Number);
+
+        // Obtener tiempos
+        let tiempos =
+            document.getElementById("tiempos")
+            .value
+            .split(",")
+            .map(Number);
+
+        // Validar
+        if(alturas.length !== tiempos.length){
+
+            alert(
+                "La cantidad de alturas y tiempos debe ser igual"
+            );
+
+            return;
+        }
+
+        // Radio
+        let radio = diametro / 2;
+
+        // Calcular volúmenes
+        let volumenes = alturas.map(h =>
+
+            Math.PI * Math.pow(radio,2) * h
+
+        );
+
+        // Crear puntos
+        let puntos = [
+
+            {x:0, y:0}
+
+        ];
+
+        for(let i=0; i<tiempos.length; i++){
+
+            puntos.push({
+
+                x: tiempos[i],
+
+                y: volumenes[i]
+
+            });
+
+        }
+
+        // Ordenar puntos
+        puntos.sort((a,b)=>a.x-b.x);
+
+        // Regresión lineal
+        let x = tiempos;
+
+        let y = volumenes;
+
+        let n = x.length;
+
+        let sumX =
+            x.reduce((a,b)=>a+b,0);
+
+        let sumY =
+            y.reduce((a,b)=>a+b,0);
+
+        let sumXY =
+            x.reduce((acc,val,i)=>
+
+                acc + val*y[i]
+
+            ,0);
+
+        let sumX2 =
+            x.reduce((acc,val)=>
+
+                acc + val*val
+
+            ,0);
+
+        let pendiente =
+            (n*sumXY - sumX*sumY) /
+            (n*sumX2 - sumX*sumX);
+
+        let intercepto =
+            (sumY - pendiente*sumX)/n;
+
+        // Predicciones
+        let predicciones =
+            x.map(v=>
+
+                pendiente*v + intercepto
+
+            );
+
+        // R²
+        let promedioY = sumY/n;
+
+        let ssTotal =
+            y.reduce((acc,val)=>
+
+                acc + Math.pow(val-promedioY,2)
+
+            ,0);
+
+        let ssResidual =
+            y.reduce((acc,val,i)=>
+
+                acc + Math.pow(val-predicciones[i],2)
+
+            ,0);
+
+        let r2 =
+            1 - (ssResidual/ssTotal);
+
+        // Mostrar resultados
+        document.getElementById("resultado")
+        .innerHTML =
+
+        `
+        <strong>Ecuación:</strong>
+
+        y = ${pendiente.toFixed(3)}x + ${intercepto.toFixed(3)}
+
+        <br><br>
+
+        <strong>R²:</strong>
+
+        ${r2.toFixed(4)}
+        `;
+
+        // Crear gráfico
+        const ctx =
+            document.getElementById("grafico");
+
+        // Eliminar gráfico anterior
+        if(grafico){
+
+            grafico.destroy();
+
+        }
+
+        // Crear nuevo gráfico
+        grafico = new Chart(ctx, {
+
+            type: 'line',
+
+            data: {
+
+                datasets: [
+
+                    {
+
+                        label: 'Volumen vs Tiempo',
+
+                        data: puntos,
+
+                        fill: false,
+
+                        tension: 0,
+
+                        pointRadius: 5
+
+                    }
+
+                ]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                plugins: {
+
+                    title: {
+
+                        display: true,
+
+                        text: 'Gráfico Volumen vs Tiempo',
+
+                        font: {
+
+                            size: 22
+
+                        }
+
+                    }
+
+                },
+
+                scales: {
+
+                    x: {
+
+                        type: 'linear',
+
+                        min: 0,
+
+                        title: {
+
+                            display: true,
+
+                            text: 'Tiempo t (s)'
+
+                        }
+
+                    },
+
+                    y: {
+
+                        min: 0,
+
+                        title: {
+
+                            display: true,
+
+                            text: 'Volumen V (cm3)'
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        });
+
+    }
+
+</script>
+
+</body>
+
+</html>
